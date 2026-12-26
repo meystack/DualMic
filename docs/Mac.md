@@ -4,7 +4,7 @@
 
 ## 1. 核对来源与环境
 
-使用 Windows 端给出的同一提交或完整离线源码包。检查 `uname -m`、`sw_vers`、`xcode-select -p`、`cmake --version`、`python3 --version`。默认面向 macOS 13 以上 Apple Silicon。确认当前没有通话、录音任务后再切换接收端。
+使用 Windows 端给出的同一提交或完整离线源码包。检查 `uname -m`、`sw_vers`、`xcode-select -p`、`cmake --version`、`python3 --version`。支持 macOS 13 及以上，默认编译当前电脑的架构。GitHub Actions 同时构建 Apple Silicon 和 Intel 通用包。确认当前没有通话、录音任务后再切换接收端。
 
 ```bash
 git clone --recurse-submodules https://github.com/meystack/DualMic.git

@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dualmic-${{ github.ref }}
+  group: dualmic-universal-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,8 +22,8 @@ jobs:
         include:
           - runner: windows-2022
             platform: Windows-x64
-          - runner: macos-15
-            platform: macOS-arm64
+          - runner: macos-15-intel
+            platform: macOS-universal
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -41,6 +41,9 @@ jobs:
       - name: Build macOS and run CTest
         if: runner.os == 'macOS'
         shell: bash
+        env:
+          ARCH: "x86_64;arm64"
+          JOBS: "3"
         run: |
           set -o pipefail
           if ! bash tools/build-macos.sh 2>&1 | tee "$RUNNER_TEMP/mac.log"; then
@@ -57,6 +60,16 @@ jobs:
           PY
             exit 1
           fi
+      - name: Check both macOS slices in the ZIP
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ditto -x -k dist/DualMic-macOS.zip "$RUNNER_TEMP/verify"
+          app="$RUNNER_TEMP/verify/DualMic/DualMic.app"
+          codesign --verify --deep --strict "$app"
+          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/DualMic"
+          plutil -lint "$app/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$app/Contents/Info.plist" | grep -i true
       - name: Upload portable package
         uses: actions/upload-artifact@v4
         with:
