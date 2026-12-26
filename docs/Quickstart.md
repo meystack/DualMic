@@ -1,5 +1,7 @@
 # DualMic 快速上手 / Quick start
 
+右上角「EN / 中文」随时切换，关闭后保留当前语言。硬件设备名沿用操作系统的名称。
+
 1. 两台电脑接入同一个可信局域网，启动 DualMic，保持各一份实例。两端都默认监听 UDP 12000。如果端口被占用，先退出旧版 SonoBus，或在设置中另选端口。
 2. 插着麦克风的电脑选「发送」，选择物理麦克风。另一台选「接收」，选择音频输出。要给 Mac 上的 ChatGPT 听写，把 DualMic 输出和 ChatGPT 输入都选为 BlackHole 2ch。系统扬声器保持原样。
 3. 接收端点击「可信设备」，选择发送端并核对地址。发送端点击「切换设备」，选择接收端。双方各确认一次。自动发现只列出对端的 DualMic。手动方式填写对方的局域网 IPv4 和对方的监听端口，确认后自动记住。
@@ -11,6 +13,8 @@
 **故障排查**　换网卡后若出现设备不符，先核实身份，在设置中忘记旧设备，再重新配对。若没有发现设备，先手动填写 IP 和端口。Windows 版需解压至可写文件夹，所有设置和状态都在同级的 Config 和 Logs。Mac 版在 `~/Library/Application Support/DualMic/` 保存。配置包含本地设备信息，请勿公开上传。
 
 ## English
+
+Select EN or 中文 at the top to change languages. The setting persists across restarts. Hardware names come from the OS.
 
 Use only on a trusted private LAN. Audio is not encrypted. Run one instance per computer. Choose Send on the computer with the microphone, Receive on the other. Select the local audio device, choose the opposite endpoint from the device list or enter its private IPv4 address and UDP port (default 12000). Confirm the trusted peer on each computer. For a Mac virtual microphone, route the receiver to BlackHole 2ch and choose it in the consuming application. Leave the system speaker unchanged.
 

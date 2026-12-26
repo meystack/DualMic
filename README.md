@@ -2,9 +2,9 @@
 
 [![Build](https://github.com/meystack/DualMic/actions/workflows/build.yml/badge.svg)](https://github.com/meystack/DualMic/actions/workflows/build.yml)
 
-Share one microphone with another computer on a trusted LAN. DualMic is a single-peer desktop client for Windows and macOS. One side sends, the other listens. No account, chat, group or rendezvous server.
+Share one microphone with another computer on a trusted LAN. DualMic is a single-peer desktop client for Windows and macOS. One side sends, the other listens. Switch between English and Simplified Chinese without reconnecting. No account, chat, group or rendezvous server.
 
-一支麦克风，两台电脑。两端使用同一套 C++ 源码，各自选择「发送」或「接收」。关闭窗口时继续在 Windows 托盘或 macOS 菜单栏运行，选择菜单中的「退出 DualMic」才会停止。
+一支麦克风，两台电脑。右上角「EN / 中文」可直接切换语言。两端使用同一套 C++ 源码，各自选择「发送」或「接收」。关闭窗口时继续在 Windows 托盘或 macOS 菜单栏运行，选择菜单中的「退出 DualMic」才会停止。
 
 [使用说明 / Quick start](docs/Quickstart.md) · [Mac 编译与实测](docs/Mac.md) · [交互原型 HTML](docs/preview.html) · [自动构建 / Actions](https://github.com/meystack/DualMic/actions/workflows/build.yml)
 
@@ -32,7 +32,7 @@ git submodule update --init --depth 1
 
 | 平台 / Host | 环境 / Prerequisites | 构建 / Command |
 |---|---|---|
-| Windows x64 | VS 2022 Desktop C++、Windows SDK、CMake ≥ 3.22、Python 3.9+ | `powershell -File tools/build-windows.ps1` |
+| Windows x64 | VS 2022 Desktop C++、Windows SDK、PowerShell 7、CMake ≥ 3.22、Python 3.9+ | `pwsh -File tools/build-windows.ps1` |
 | macOS 13+ / Apple Silicon | Xcode Command Line Tools、CMake ≥ 3.22、Python 3.9+ | `bash tools/build-macos.sh` |
 
 安装依赖后，脚本会编译、运行 CTest 并在 `dist/` 生成 ZIP 和 SHA-256。若 Windows 脚本策略由组织管理，可在允许的 PowerShell 中逐条执行脚本内的 CMake、CTest 和打包命令。不同平台使用独立构建目录。

@@ -35,6 +35,7 @@ class DualMicApp final : public JUCEApplication, private Timer {
         AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon,"DualMic",message,cn("好"));
     }
     void writePrefs(){
+        prefs->setValue("Language",String(english?"en":"zh"));
         prefs->setValue("Receiver",rx);prefs->setValue("LocalPort",local);
         prefs->setValue("Discovery",discover);prefs->setValue("AutoReconnect",repeat);
         prefs->setValue("Node",node);prefs->setValue("Paused",paused);
@@ -138,6 +139,8 @@ class DualMicApp final : public JUCEApplication, private Timer {
     void action(int id) {
         auto& p=ui();
         switch(id) {
+        case SwitchLanguage:
+            english=!english;p.retranslate();window->setName(cn("DualMic · 双机麦克风"));writePrefs();break;
         case Show:window->showPanel();break;
         case Pause:
             paused=!paused;disconnect();writePrefs();break;
@@ -294,7 +297,7 @@ class DualMicApp final : public JUCEApplication, private Timer {
             SonobusAudioProcessor::LatencyInfo li{};
             if(engine->getRemotePeerLatencyInfo(0,li))rtt=li.pingMs;
         }
-        auto title=target.key()?target.name:cn(rx?"等待发送端":"选择接收端");
+        auto title=target.key()?(target.name.isEmpty()?cn(rx?"发送电脑":"接收电脑"):target.name):cn(rx?"等待发送端":"选择接收端");
         String addr=target.key()?target.display():cn("本机 UDP ")+String(local);
         auto rate=speed>0?String(speed,1)+" kb/s":cn("—");
         auto ping=rtt>0?String(rtt,1)+" ms":cn("—");
@@ -344,6 +347,7 @@ public:
         auto path=config().getChildFile("DualMic.settings");
         bool first=!path.existsAsFile();
         prefs=std::make_unique<PropertiesFile>(path,opts);
+        english=prefs->getValue("Language",SystemStats::getUserLanguage().startsWithIgnoreCase("zh")?"zh":"en")=="en";
         node=prefs->getValue("Node",Uuid().toString().substring(0,12));
         rx=prefs->getBoolValue("Receiver",mac);
         local=prefs->getIntValue("LocalPort",12000);

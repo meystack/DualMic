@@ -6,9 +6,9 @@
 #include <shobjidl.h>
 #endif
 
+#include "Language.h"
 namespace dual {
 using namespace juce;
-inline String cn(const char* s) { return String::fromUTF8(s); }
 inline File exe() { return File::getSpecialLocation(File::currentExecutableFile); }
 inline File config() { return DeskPeer::storage().getChildFile("Config"); }
 
@@ -30,8 +30,8 @@ struct Startup {
         if(file==File{}) return false;
         if(file.existsAsFile() && !enabled()) {
             if(!on || target().getFileName()!=exe().getFileName()) return false;
-            if(MessageBoxW(nullptr,L"登录项指向另一份双机麦克风。要改为从当前位置启动吗？",
-                           L"双机麦克风",MB_YESNO|MB_ICONQUESTION)!=IDYES) return false;
+            if(MessageBoxW(nullptr,cn("登录项指向另一份双机麦克风。要改为从当前位置启动吗？").toWideCharPointer(),
+                           cn("双机麦克风").toWideCharPointer(),MB_YESNO|MB_ICONQUESTION)!=IDYES) return false;
         }
         if(!on) return !file.existsAsFile() || file.deleteFile();
         IShellLinkW* link=nullptr;
@@ -40,7 +40,7 @@ struct Startup {
         bool ok=SUCCEEDED(link->SetPath(exe().getFullPathName().toWideCharPointer()))
              && SUCCEEDED(link->SetWorkingDirectory(exe().getParentDirectory().getFullPathName().toWideCharPointer()))
              && SUCCEEDED(link->SetArguments(L"--login"))
-             && SUCCEEDED(link->SetDescription(L"DualMic · 双机麦克风"))
+             && SUCCEEDED(link->SetDescription(cn("DualMic · 双机麦克风").toWideCharPointer()))
              && SUCCEEDED(link->QueryInterface(IID_PPV_ARGS(&store)))
              && SUCCEEDED(store->Save(file.getFullPathName().toWideCharPointer(),TRUE));
         if(store) store->Release();
@@ -55,7 +55,7 @@ struct Startup {
     static bool change(bool on);
 };
 #endif
-enum Action { Show=11, Pause, Reconnect, AutoStart, Folder, ExitApp, Settings, Peers, Transmit, Receive, Apply, Pair, Forget, Back, Scan };
+enum Action { Show=11, Pause, Reconnect, AutoStart, Folder, ExitApp, Settings, Peers, Transmit, Receive, Apply, Pair, Forget, Back, Scan, SwitchLanguage };
 enum class State { waiting, linking, live, paused, invalid, microphone, port, remote, listening, mismatch, offline, stopped };
 inline Colour colourFor(State s) {
     if(s==State::live) return Colour(0xff32d6a2);
@@ -89,7 +89,7 @@ class MicTray {
     UINT taskbar=RegisterWindowMessageW(L"TaskbarCreated");
     const wchar_t* cls=L"DualMic.Tray.2";
     State last=State::invalid;
-    bool registered=false;
+    bool registered=false,lastEnglish=false;
     HICON makeIcon(State s) {
         BITMAPINFO info{};
         info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
@@ -142,7 +142,8 @@ public:
         data.uCallbackMessage=trayMsg;
     }
     void update(State s) {
-        if(s==last && registered) return;
+        if(s==last && registered && lastEnglish==english) return;
+        lastEnglish=english;
         last=s;
         auto old=data.hIcon;
         data.hIcon=makeIcon(s);
@@ -159,15 +160,15 @@ public:
         AppendMenuW(m,MF_STRING|MF_DISABLED,0,caption.toWideCharPointer());
         AppendMenuW(m,MF_STRING|MF_DISABLED,0,detail.toWideCharPointer());
         AppendMenuW(m,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(m,MF_STRING,Show,L"打开主界面");
+        AppendMenuW(m,MF_STRING,Show,cn("打开主界面").toWideCharPointer());
         SetMenuDefaultItem(m,Show,FALSE);
-        AppendMenuW(m,MF_STRING,Pause,last==State::paused?L"恢复共享":L"暂停共享");
-        AppendMenuW(m,MF_STRING|(last==State::paused?MF_GRAYED:0),Reconnect,L"立即重新连接");
+        AppendMenuW(m,MF_STRING,Pause,last==State::paused?cn("恢复共享").toWideCharPointer():cn("暂停共享").toWideCharPointer());
+        AppendMenuW(m,MF_STRING|(last==State::paused?MF_GRAYED:0),Reconnect,cn("立即重新连接").toWideCharPointer());
         AppendMenuW(m,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(m,MF_STRING|(Startup::enabled()?MF_CHECKED:0),AutoStart,L"登录时自动启动");
-        AppendMenuW(m,MF_STRING,Settings,L"设置");
+        AppendMenuW(m,MF_STRING|(Startup::enabled()?MF_CHECKED:0),AutoStart,cn("登录时自动启动").toWideCharPointer());
+        AppendMenuW(m,MF_STRING,Settings,cn("设置").toWideCharPointer());
         AppendMenuW(m,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(m,MF_STRING,ExitApp,L"退出 DualMic");
+        AppendMenuW(m,MF_STRING,ExitApp,cn("退出 DualMic").toWideCharPointer());
         SetForegroundWindow(hwnd);
         int id=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON|TPM_NONOTIFY,at.x,at.y,0,hwnd,nullptr);
         PostMessageW(hwnd,WM_NULL,0,0);

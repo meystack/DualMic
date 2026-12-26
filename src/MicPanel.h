@@ -1,4 +1,4 @@
-// DualMic 2.0. Windows control panel. GPL-3.0-or-later.
+// DualMic. Desktop control panel. GPL-3.0-or-later.
 #pragma once
 #include "MicShell.h"
 namespace dual {
@@ -23,6 +23,10 @@ struct Look : public LookAndFeel_V4 {
     void positionComboBoxText(ComboBox& c, Label& l, Drawable*) override {
         l.setBounds(9,0,c.getWidth()-37,c.getHeight());
         l.setFont(getComboBoxFont(c));
+    }
+    void drawComboBoxTextWhenNothingSelected(Graphics& g, ComboBox& box, Label& label) override {
+        g.setColour(Colour(0xff52667a));g.setFont(face(15));
+        g.drawText(box.getTextWhenNothingSelected(),label.getBounds().reduced(4,0),Justification::centredLeft);
     }
     void drawComboBox(Graphics& g,int w,int h,bool, int,int,int,int,ComboBox& c) override {
         g.setColour(Colour(0xfff7f9fc));g.fillRoundedRectangle(0,0,(float)w,(float)h,8.f);
@@ -60,7 +64,8 @@ struct Look : public LookAndFeel_V4 {
 
 class Panel final : public Component {
     Look look;
-    TextButton tx,rx,pause,retry,devices,options,done,folder,forget,trust,back;
+    std::vector<std::pair<TextButton*,const char*>> labels;
+    TextButton language,tx,rx,pause,retry,devices,options,done,folder,forget,trust,back;
     ComboBox audio,nearby;
     float level=-90;
     std::vector<Peer> choices;
@@ -70,7 +75,7 @@ class Panel final : public Component {
         g.setColour(Colour(colour));g.setFont(face(size,bold));g.drawText(s,x,y,w,h,align);
     }
     void button(TextButton& b,const char* label,int actionId,int x,int y,int w,int h,bool main=false) {
-        b.setButtonText(cn(label));b.setBounds(x,y,w,h);
+        labels.emplace_back(&b,label);b.setButtonText(cn(label));b.setBounds(x,y,w,h);
         b.setColour(TextButton::buttonColourId,Colour(main?0xff087d6e:0xffeaf0f5));
         b.setColour(TextButton::textColourOffId,Colour(main?0xffffffff:0xff203952));
         b.onClick=[this,actionId]{if(action)action(actionId);};
@@ -99,6 +104,7 @@ public:
         setLookAndFeel(&look);setOpaque(true);
         button(tx,"发送",Transmit,27,79,194,38);
         button(rx,"接收",Receive,223,79,194,38);
+        button(language,"EN",SwitchLanguage,284,20,61,36);
         button(options,"设置",Settings,351,20,69,36);
         button(devices,"切换设备  ›",Peers,300,231,105,32);
         devices.setColour(TextButton::buttonColourId,Colour(0xff112940));
@@ -130,13 +136,21 @@ public:
             }
         };
         port.onReturnKey=ip.onReturnKey=[this]{if(action)action(Pair);};
-        setSize(444,516);show(home);
+        setSize(444,516);retranslate();show(home);
     }
     ~Panel()override{setLookAndFeel(nullptr);}
+    void retranslate(){
+        for(auto& entry:labels)entry.first->setButtonText(cn(entry.second));
+        language.setButtonText(english?String::fromUTF8("中文"):"EN");
+        for(auto* c:{&audio,&nearby})c->setTextWhenNoChoicesAvailable(cn("暂无可选设备"));
+        audio.setTextWhenNothingSelected(cn("请选择音频设备"));
+        message.clear();fingerprint.clear();refresh();
+    }
     void show(Page p){
         page=p;message.clear();
         for(auto* child:getChildren())child->setVisible(false);
         auto display=[](std::initializer_list<Component*> list){for(auto* c:list)c->setVisible(true);};
+        language.setVisible(true);
         if(p==home)display({&options,&tx,&rx,&pause,&retry,&devices,&audio});
         if(p==settings)display({&back,&local,&login,&discover,&reconnect,&folder,&forget,&done});
         if(p==peers)display({&back,&nearby,&ip,&port,&trust});
@@ -147,7 +161,7 @@ public:
         tx.setColour(TextButton::buttonColourId,Colour(receiving?0xffeaf0f5:0xffffffff));
         rx.setColour(TextButton::buttonColourId,Colour(receiving?0xffffffff:0xffeaf0f5));
         devices.setButtonText(cn(receiving?"可信设备  ›":"切换设备  ›"));
-        pause.setButtonText(cn(state==State::paused?"恢复":"暂停")+cn(receiving?"接收":"共享"));
+        pause.setButtonText(cn(state==State::paused?(receiving?"恢复接收":"恢复共享"):(receiving?"暂停接收":"暂停共享")));
         trust.setButtonText(cn(receiving?"信任并监听":"信任并连接"));
         retry.setButtonText(cn(receiving?"重新监听":"重新连接"));retry.setEnabled(state!=State::paused);
         repaint();
@@ -171,16 +185,16 @@ public:
     Peer selected(){
         auto address=ip.getText().trim();int n=port.getText().getIntValue();
         for(auto& p:choices)if(p.ip==address && n==p.port)return p;
-        return {cn(receiving?"发送电脑":"接收电脑"),address,{},{},n};
+        return {{},address,{},{},n};
     }
-    void meter(float db){level=std::max(db,level-2.f);if(page==home)repaint(22,370,400,46);}
+    void meter(float db){level=(state==State::paused || (receiving&&state!=State::live))?-90.f:std::max(db,level-2.f);if(page==home)repaint(22,370,400,46);}
     void paint(Graphics& g)override{
         g.fillAll(Colour(0xfffcfdff));
         g.setColour(Colour(0xff113049));g.fillRoundedRectangle(24,20,36,36,10);
         g.setColour(Colour(0xff54ebc4));
         for(int i=0;i<5;++i){float h=23.f-8.f*std::abs(i-2);g.fillRoundedRectangle(30.5f+5*i,38-h*.5f,3,h,1.5f);}
         text(g,"DualMic",70,19,111,36,24,0xff143049,true);
-        text(g,cn(page==home?"双机麦克风":page==settings?"设置":"连接设备"),180,22,135,33,14,0xff5f7589);
+        text(g,cn(page==home?"双机麦克风":page==settings?"设置":"连接设备"),180,22,102,33,14,0xff5f7589);
         const uint32 muted=0xff647587;
         if(page==settings){
             text(g,cn("本机地址"),24,73,117,30,16);
@@ -202,11 +216,12 @@ public:
         g.setColour(Colour(0x16ffffff));g.fillRoundedRectangle(42,158,45,45,10);
         g.setColour(Colour(0xffcde6f7));g.drawRoundedRectangle(53,170,23,16,2,1.8f);
         g.fillRect(63,186,3,5);g.fillRect(58,190,13,2);
-        text(g,peerName,99,154,172,29,20,0xffffffff,true);
+
         text(g,where,99,184,219,22,14,0xffc5d7e7);
         auto active=colourFor(state);
         if(state==State::invalid || state==State::listening || state==State::stopped) active=Colour(0xffb1c9dd);
         auto caption=statusName(state);int width=std::max(75,face(15,true).getStringWidth(caption)+34);
+        text(g,peerName,99,154,293-width,29,20,0xffffffff,true);
         g.setColour(active.withAlpha(.12f));g.fillRoundedRectangle(402.f-width,164,(float)width,31,15);
         g.setColour(active);g.fillEllipse(413.f-width,176,7,7);
         text(g,caption,427-width,164,width-26,31,15,active.getARGB(),true);
