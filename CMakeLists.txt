@@ -24,6 +24,9 @@ if(APPLE)
   # Compile an isolated copy for juceaide and the app. DualMic needs no screen capture.
   file(COPY "${JUCE_SRC}" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/compat")
   set(JUCE_SRC "${CMAKE_CURRENT_BINARY_DIR}/compat/juce")
+  find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+  execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/drivers/macos/prepare.py" "${JUCE_SRC}"
+                  COMMAND_ERROR_IS_FATAL ANY)
   set(WINDOWING "${JUCE_SRC}/modules/juce_gui_basics/native/juce_Windowing_mac.mm")
   file(READ "${WINDOWING}" MAC_WINDOW_CODE)
   string(FIND "${MAC_WINDOW_CODE}" "static Image createNSWindowSnapshot" START)
@@ -38,7 +41,11 @@ endif()
 add_subdirectory("${JUCE_SRC}" juce EXCLUDE_FROM_ALL)
 juce_add_modules("${S}/deps/ff_meters")
 set(MAC_PLIST "<plist><dict><key>LSUIElement</key><true/><key>NSLocalNetworkUsageDescription</key><string>DualMic uses your local network to find your paired microphone and stream audio.</string><key>NSBonjourServices</key><array><string>_dualmic._udp</string></array></dict></plist>")
+if(APPLE)
+  set(DUALMIC_MAC_VERSION VERSION 2.2.0)
+endif()
 juce_add_plugin(DualMic
+  ${DUALMIC_MAC_VERSION}
   COMPANY_NAME "DualMic" BUNDLE_ID "io.github.meystack.dualmic"
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
   MICROPHONE_PERMISSION_ENABLED TRUE
@@ -84,4 +91,7 @@ if(BUILD_TESTING)
   add_executable(policy_tests tests/policy.cpp)
   target_include_directories(policy_tests PRIVATE src)
   add_test(NAME routing_policy COMMAND policy_tests)
+  add_executable(mac_route_tests tests/mac_route.cpp)
+  add_dependencies(policy_tests mac_route_tests)
+  add_test(NAME mac_route_policy COMMAND mac_route_tests)
 endif()

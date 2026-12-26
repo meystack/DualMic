@@ -23,3 +23,18 @@ On macOS, CMake disables the unused native screen capture helper in a build-loca
 copy of JUCE for compatibility with the macOS 15 SDK. The submodule remains unmodified.
 The bundled mDNS header is Mattias Jansson's [mdns](https://github.com/mjansson/mdns/tree/a569c4759bd47e0f2a7bfc4d4c19620445782806),
 public domain, see third_party/mdns/LICENSE. No warranty. Audio is not encrypted.
+
+## macOS virtual audio driver
+
+The Mac installer builds a separate GPL-3.0 driver from the source of
+[BlackHole 0.7.1](https://github.com/ExistentialAudio/BlackHole/tree/fd80bb03a7e64de91f95698acff67168d28ab195),
+copyright © 2019–2026 Existential Audio Inc. See
+[upstream terms](https://github.com/ExistentialAudio/BlackHole/blob/fd80bb03a7e64de91f95698acff67168d28ab195/LICENSE)
+and vendor/blackhole/LICENSE. Preserve those notices with the source and packages.
+The SonoBus exception does not extend to this driver.
+
+DualMic modifications dated 2026-12-26 include a distinct CFPlugIn factory, identifiers,
+DualMic branding, a 48 kHz stereo input and hidden output, UID qualifier and ownership
+corrections, host integration in the private JUCE build copy and combined packaging.
+See drivers/macos and tools/build-macos.sh. No upstream artwork, official binaries or
+installers are included in the product. No endorsement by either upstream is implied.

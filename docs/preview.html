@@ -115,7 +115,7 @@ const $=id=>document.getElementById(id), put=(id,s)=>$(id).textContent=s;
 let send=true, paused=false, mac=false, busy=false, address='192.168.1.20:12000', peer='Mac mini', sender='192.168.1.10:12000', timer;
 $('bars').innerHTML='<i></i>'.repeat(46);
 function page(p){for(const name of ['home','peers','settings'])$(name).hidden=name!==p;if(p==='peers'){const on=$('discover').checked;put('peertitle',send?'附近的接收端':'可信发送端');put('scan',!send?'仅允许已确认的电脑发送音频':on?'发现 1 台设备':'自动发现已关闭');$('nearby').hidden=send&&!on;$('nearby').innerHTML=send?'<span class="grow">Mac mini<br><small>192.168.1.20 · UDP 12000</small></span>选择　›':'<span class="grow">Windows<br><small>192.168.1.10 · 已信任</small></span>返回　›';$('form').hidden=false;$('ip').placeholder=send?'192.168.1.20':'192.168.1.10'}localize()}
-function mode(tx){send=tx;paused=false;mac=!tx;$('audio').innerHTML=(send?['麦克风 (High Definition Audio Device)','USB 麦克风']:['BlackHole 2ch','内置扬声器']).map(a=>'<option>'+a+'</option>').join('');render()}
+function mode(tx){send=tx;paused=false;mac=!tx;$('audio').innerHTML=(send?['麦克风 (High Definition Audio Device)','USB 麦克风']:['DualMic Microphone','BlackHole 2ch','内置扬声器']).map(a=>'<option>'+a+'</option>').join('');render()}
 function connect(a,p,n){if(send){address=a+':'+p;peer=n}else{sender=a+':'+p}paused=false;reconnect();page('home')}
 function manual(e){e.preventDefault();let a=$('ip').value.trim(),v=a.split('.');if(v.length!==4||v.some(i=>!/^\d{1,3}$/.test(i)||Number(i)>255)){put('error','请输入有效的 IPv4 地址');localize();return}put('error','');connect(a,$('port').value,a==='192.168.1.20'?'Mac mini':'已选设备')}
 function reconnect(){busy=true;render();clearTimeout(timer);timer=setTimeout(()=>{busy=false;render()},1000)}

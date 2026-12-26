@@ -31,14 +31,20 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - name: Verify pinned upstream
+      - name: Verify both pinned upstreams
         shell: bash
-        run: test "$(git -C vendor/sonobus rev-parse HEAD)" = 35f1062dab196b9838a4bb529c4bf6592b7f5987
+        run: |
+          test "$(git -C vendor/sonobus rev-parse HEAD)" = 35f1062dab196b9838a4bb529c4bf6592b7f5987
+          test "$(git -C vendor/blackhole rev-parse HEAD)" = fd80bb03a7e64de91f95698acff67168d28ab195
+      - name: Check driver source and private JUCE copy
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then python tests/mac_sources.py; else python3 tests/mac_sources.py; fi
       - name: Build Windows and run CTest
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./tools/build-windows.ps1
-      - name: Build macOS and run CTest
+      - name: Build and test macOS app, HAL driver and installer
         if: runner.os == 'macOS'
         shell: bash
         env:
@@ -60,22 +66,17 @@ jobs:
           PY
             exit 1
           fi
-      - name: Check both macOS slices in the ZIP
+      - name: Verify macOS installer checksum
         if: runner.os == 'macOS'
         shell: bash
-        run: |
-          ditto -x -k dist/DualMic-macOS.zip "$RUNNER_TEMP/verify"
-          app="$RUNNER_TEMP/verify/DualMic/DualMic.app"
-          codesign --verify --deep --strict "$app"
-          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/DualMic"
-          plutil -lint "$app/Contents/Info.plist"
-          /usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$app/Contents/Info.plist" | grep -i true
-      - name: Upload portable package
+        run: cd dist && shasum -a 256 -c DualMic-macOS.sha256
+      - name: Upload desktop package
         uses: actions/upload-artifact@v4
         with:
           name: DualMic-${{ matrix.platform }}-${{ github.sha }}
           path: |
             dist/*.zip
+            dist/*.pkg
             dist/*.sha256
           if-no-files-found: error
           retention-days: 30

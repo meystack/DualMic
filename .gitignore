@@ -16,3 +16,6 @@
 *.exe
 *.pdb
 __pycache__/
+*.pkg
+*.driver/
+*.app/

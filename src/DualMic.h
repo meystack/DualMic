@@ -4,6 +4,9 @@
 #include "Discovery.h"
 #include "MicPanel.h"
 #include "BinaryData.h"
+#if JUCE_MAC
+#include "../drivers/macos/Route.h"
+#endif
 
 namespace dual {
 using namespace juce;
@@ -93,12 +96,34 @@ class DualMicApp final : public JUCEApplication, private Timer {
             // Do not fall back to a microphone even if the OS restored a duplex device.
             auto current=devices().getAudioDeviceSetup();
             current.useDefaultInputChannels=false;current.inputChannels.clear();current.inputDeviceName.clear();
+           #if JUCE_MAC
             if(auto* type=devices().getCurrentDeviceTypeObject()){
+                type->scanForDevices();
                 auto names=type->getDeviceNames(false);
-                if(mac && names.contains("BlackHole 2ch") && !prefs->containsKey("Receiver.Output"))
-                    current.outputDeviceName="BlackHole 2ch";
+                const auto saved=prefs->getValue("Receiver.Output");
+                const auto route=macroute::choose(saved.toStdString(),prefs->getBoolValue("IntegratedRoute"),
+                                                  names.contains(macroute::mic),names.contains(macroute::legacy));
+                switch(route) {
+                    case macroute::Choice::integrated:
+                        current.outputDeviceName=macroute::mic;
+                        current.sampleRate=48000;
+                        current.useDefaultOutputChannels=true;
+                        break;
+                    case macroute::Choice::blackHole: current.outputDeviceName=macroute::legacy;break;
+                    case macroute::Choice::saved: current.outputDeviceName=saved;break;
+                    case macroute::Choice::missing: break; // tick() keeps the network closed
+                }
+                const auto error=devices().setAudioDeviceSetup(current,true);
+                if(route==macroute::Choice::integrated && error.isEmpty()
+                   && devices().getAudioDeviceSetup().outputDeviceName==macroute::mic){
+                    prefs->setValue("Receiver.Output",String(macroute::mic));
+                    prefs->setValue("IntegratedRoute",true);
+                    holder->saveAudioDeviceState();audio->saveIfNeeded();writePrefs();
+                }
             }
+           #else
             devices().setAudioDeviceSetup(current,true);
+           #endif
         }
         lastDevices=0;
     }
@@ -111,10 +136,16 @@ class DualMicApp final : public JUCEApplication, private Timer {
         if(name.isEmpty()||name==(rx?prev.outputDeviceName:prev.inputDeviceName))return;
         if(rx){next.outputDeviceName=name;next.useDefaultOutputChannels=true;}
         else {next.inputDeviceName=name;next.useDefaultInputChannels=true;}
+       #if JUCE_MAC
+        if(rx && name==macroute::mic)next.sampleRate=48000;
+       #endif
         disconnect();
         if(devices().setAudioDeviceSetup(next,true).isNotEmpty()){
             devices().setAudioDeviceSetup(prev,true);alert(cn("无法打开所选音频设备。请检查连接和权限。"));
         } else {
+           #if JUCE_MAC
+            if(rx)prefs->setValue("IntegratedRoute",true);
+           #endif
             prefs->setValue(key()+(rx?"Output":"Input"),name);
             holder->saveAudioDeviceState();audio->saveIfNeeded();writePrefs();
         }
@@ -273,7 +304,10 @@ class DualMicApp final : public JUCEApplication, private Timer {
         if(rx && d && !d->getActiveInputChannels().isZero())audioReady=false;
         auto requested=prefs->getValue(key()+(rx?"Output":"Input"));
         if(requested.isNotEmpty() && deviceName!=requested)audioReady=false;
-        if(rx&&mac&&requested.isEmpty()&&deviceName!="BlackHole 2ch")audioReady=false;
+       #if JUCE_MAC
+        if(rx && requested.isEmpty() && deviceName!=macroute::legacy && deviceName!=macroute::mic)audioReady=false;
+        if(rx && deviceName==macroute::mic && (!d || d->getCurrentSampleRate()!=48000))audioReady=false;
+       #endif
         if(!lastDevices||uint32(now-lastDevices)>1800){
             if(auto* type=devices().getCurrentDeviceTypeObject())
                 p.setInput(type->getDeviceNames(!rx),deviceName);
@@ -303,7 +337,10 @@ class DualMicApp final : public JUCEApplication, private Timer {
         auto ping=rtt>0?String(rtt,1)+" ms":cn("—");
         auto hz=audioReady?String(d->getCurrentSampleRate()/1000.,d->getCurrentSampleRate()==44100?1:0)+cn(rx?" kHz  ·  输出":" kHz  ·  单声道"):cn("设备不可用");
         auto tip=hint(next);
-        if(rx&&mac&&requested.isEmpty()&&deviceName!="BlackHole 2ch")tip=cn("未找到 BlackHole 2ch，请先选择输出设备");
+       #if JUCE_MAC
+        if(rx && !audioReady)
+            tip=english ? "Check the virtual driver or select an output" : cn("请检查虚拟驱动，或手动选择音频输出");
+       #endif
         tray->detail=addr+"   "+rate;tray->update(next);
         if(!tray->ready()&&!window->isVisible())window->showPanel();
         if(next!=p.state||!logged||uint32(now-logged)>=5000){
@@ -335,7 +372,11 @@ class DualMicApp final : public JUCEApplication, private Timer {
 public:
     DualMicApp(){PluginHostType::jucePlugInClientCurrentWrapperType=AudioProcessor::wrapperType_Standalone;}
     const String getApplicationName() override{return "DualMic";}
+   #if JUCE_MAC
+    const String getApplicationVersion() override{return JucePlugin_VersionString;}
+   #else
     const String getApplicationVersion() override{return "2.1.0";}
+   #endif
     bool moreThanOneInstanceAllowed()override{return false;}
     void initialise(const String&)override{
         status=DeskPeer::storage().getChildFile("Logs/status.txt");

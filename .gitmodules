@@ -2,3 +2,7 @@
 	path = vendor/sonobus
 	url = https://github.com/sonosaurus/sonobus.git
 	shallow = true
+[submodule "vendor/blackhole"]
+	path = vendor/blackhole
+	url = https://github.com/ExistentialAudio/BlackHole.git
+	shallow = true
