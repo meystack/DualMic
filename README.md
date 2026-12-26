@@ -82,7 +82,9 @@ DualMic 是独立修改并按 [GNU GPL v3](LICENSE) 发布的项目，由以下�
 | 上游及固定提交 | 使用内容 | 许可 |
 |---|---|---|
 | [SonoBus 1.7.2](https://github.com/sonosaurus/sonobus/tree/35f1062dab196b9838a4bb529c4bf6592b7f5987) · Jesse Chappell 等 | `vendor/sonobus`，音频处理器、AOO、Opus 与 deps/juce。保留直连，独立实现界面、托盘、配对和系统集成 | [GPLv3](https://github.com/sonosaurus/sonobus/blob/35f1062dab196b9838a4bb529c4bf6592b7f5987/LICENSE) 和上游 [第 7 条附加许可](LICENSE_EXCEPTION) |
-| [BlackHole 0.7.1](https://github.com/ExistentialAudio/BlackHole/tree/fd80bb03a7e64de91f95698acff67168d28ab195) · Existential Audio Inc. | `vendor/blackhole`，仅基于源代码构建 Mac 虚拟音频驱动。使用 DualMic 名称、图标、工厂 UUID、设备 UID 和独立安装路径 | [源码 GPLv3 及品牌说明](https://github.com/ExistentialAudio/BlackHole/blob/fd80bb03a7e64de91f95698acff67168d28ab195/LICENSE) |
+| [BlackHole v0.7.3](https://github.com/ExistentialAudio/BlackHole/tree/fd80bb03a7e64de91f95698acff67168d28ab195) · Existential Audio Inc. | `vendor/blackhole`，仅基于源代码构建 Mac 虚拟音频驱动。使用 DualMic 名称、图标、工厂 UUID、设备 UID 和独立安装路径 | [源码 GPLv3 及品牌说明](https://github.com/ExistentialAudio/BlackHole/blob/fd80bb03a7e64de91f95698acff67168d28ab195/LICENSE) |
+
+BlackHole 固定提交的 Git 标签为 v0.7.3，上游 VERSION 文件仍写作 0.7.1。复现构建请以子模块提交为准。
 
 两个上游的许可范围各自独立。SonoBus 的附加许可不扩展到 BlackHole。保留版权与修改说明，分发时同时提供本版本对应的完整源码、两个固定子模块、构建脚本及许可。项目未使用 BlackHole 官方二进制、安装器、商标图标或包装素材。其他依赖分别遵循自身许可。
 

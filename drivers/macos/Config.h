@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// DualMic adaptations to BlackHole 0.7.1, 2026-12-26.
+// DualMic adaptations to BlackHole v0.7.3, 2026-12-26.
 // Compiled only in the HAL plug-in. The network and pairing code lives in the app.
 #pragma once
 #include <stdbool.h>

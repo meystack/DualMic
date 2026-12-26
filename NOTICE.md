@@ -27,7 +27,7 @@ public domain, see third_party/mdns/LICENSE. No warranty. Audio is not encrypted
 ## macOS virtual audio driver
 
 The Mac installer builds a separate GPL-3.0 driver from the source of
-[BlackHole 0.7.1](https://github.com/ExistentialAudio/BlackHole/tree/fd80bb03a7e64de91f95698acff67168d28ab195),
+[BlackHole v0.7.3](https://github.com/ExistentialAudio/BlackHole/tree/fd80bb03a7e64de91f95698acff67168d28ab195),
 copyright © 2019–2026 Existential Audio Inc. See
 [upstream terms](https://github.com/ExistentialAudio/BlackHole/blob/fd80bb03a7e64de91f95698acff67168d28ab195/LICENSE)
 and vendor/blackhole/LICENSE. Preserve those notices with the source and packages.
