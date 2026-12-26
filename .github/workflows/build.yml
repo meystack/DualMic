@@ -1,0 +1,55 @@
+name: DualMic
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dualmic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            platform: Windows-x64
+          - runner: macos-15
+            platform: macOS-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify pinned upstream
+        shell: bash
+        run: test "$(git -C vendor/sonobus rev-parse HEAD)" = 35f1062dab196b9838a4bb529c4bf6592b7f5987
+      - name: Build Windows and run CTest
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/build-windows.ps1
+      - name: Build macOS and run CTest
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash tools/build-macos.sh
+      - name: Upload portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: DualMic-${{ matrix.platform }}-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+

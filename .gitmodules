@@ -1,0 +1,4 @@
+[submodule "vendor/sonobus"]
+	path = vendor/sonobus
+	url = https://github.com/sonosaurus/sonobus.git
+	shallow = true
