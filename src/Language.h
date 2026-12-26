@@ -28,6 +28,7 @@ inline juce::String cn(const char* zh) {
             {"双机麦克风 · ","DualMic · "},
             {"  |  双击打开，右键退出","  |  Double-click to open, right-click to quit"},
             {"打开主界面","Open DualMic"},
+            {"单击打开，右键显示菜单","Click to open, right-click for menu"},
             {"恢复共享","Resume sharing"},
             {"暂停共享","Pause sharing"},
             {"恢复接收","Resume receiving"},

@@ -2556,6 +2556,12 @@ bool SonobusAudioProcessor::handleOtherMessage(EndpointState * endpoint, const c
         osc::ReceivedMessage message(packet);
 
         if (type == SONOBUS_MSGTYPE_PING) {
+            // A trusted address can still be sending the previous session's data
+            // after a receiver restart or pause. An ACK without a peer keeps the
+            // sender from timing out and sending a fresh AOO invitation.
+            if (DeskPeer::receiver.load() && findRemotePeer(endpoint, -1) == nullptr)
+                return true;
+
             // received from the other side
             // args: t:origtime
 

@@ -250,7 +250,13 @@ public:
     }
     void closeButtonPressed()override{if(hide)hide();}
     ~MicWindow()override{clearContentComponent();}
-    void showPanel(){panel.syncStartup();setMinimised(false);setVisible(true);toFront(true);}
+    void showPanel(){
+        panel.syncStartup();
+       #if JUCE_MAC
+        prepareMacPanel(getPeer());
+       #endif
+        setMinimised(false);setVisible(true);toFront(true);
+    }
 };
 }
 

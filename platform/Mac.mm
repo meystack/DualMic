@@ -7,6 +7,22 @@
 #include "DeskPeer.h"
 #include "MicShell.h"
 namespace dual {
+void prepareMacPanel(ComponentPeer* peer) {
+    if (!peer) return;
+    NSView* view=(__bridge NSView*)peer->getNativeHandle();
+    NSWindow* panel=view.window;
+    // Bring the agent's window to the user's current desktop, even if it was
+    // previously hidden on another Space. Do not make it permanently floating.
+    if (!(panel.collectionBehavior & NSWindowCollectionBehaviorCanJoinAllSpaces))
+        panel.collectionBehavior |= NSWindowCollectionBehaviorMoveToActiveSpace;
+    [NSApp unhide:nil];
+    juce::Process::makeForegroundProcess();
+}
+void describeMacTray(void* handle, const String& text) {
+    NSStatusItem* item=(__bridge NSStatusItem*)handle;
+    item.button.toolTip=[NSString stringWithUTF8String:text.toRawUTF8()];
+    [item.button setAccessibilityLabel:@"DualMic"];
+}
 bool Startup::enabled() {
     if (@available(macOS 13.0,*)) return SMAppService.mainAppService.status==SMAppServiceStatusEnabled;
     return false;

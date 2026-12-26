@@ -50,6 +50,8 @@ struct Startup {
 };
 
 #else
+void prepareMacPanel(ComponentPeer* peer);
+void describeMacTray(void* handle, const String& text);
 struct Startup {
     static bool enabled();
     static bool change(bool on);
@@ -185,20 +187,50 @@ public:
     }
 };
 #else
-class MicTray: public SystemTrayIconComponent {
+class MicTray: public SystemTrayIconComponent, private MenuBarModel {
     State last=State::invalid;
+    String tooltip;
+    // JUCE 7 uses its main-menu handler to create and dispatch status menus,
+    // even for an LSUIElement app with no top-level menus of its own.
+    StringArray getMenuBarNames() override {return {};}
+    PopupMenu getMenuForIndex(int,const String&) override {return {};}
+    void menuItemSelected(int,int) override {}
 public:
     String detail;
     std::function<void(int)> action;
-    bool ready()const {return true;}
+    ~MicTray() override {
+        if(MenuBarModel::getMacMainMenu()==this)MenuBarModel::setMacMainMenu(nullptr);
+    }
+    bool ready()const {return getNativeHandle()!=nullptr && MenuBarModel::getMacMainMenu()==this;}
     void init(){
+        MenuBarModel::setMacMainMenu(this);
         Image icon(Image::ARGB,40,40,true);
-        Graphics g(icon);g.setColour(Colours::black);
-        for(int i=0;i<5;++i){int h=34-std::abs(2-i)*11;g.fillRoundedRectangle(2.f+8*i,20.f-h*.5f,4.f,(float)h,2.f);}
+        // JUCE displays this 2x alpha mask as a 20 pt macOS template image.
+        Graphics g(icon);
+        g.setColour(Colours::black);
+        g.fillRoundedRectangle(13.0f,2.0f,14.0f,22.0f,7.0f);
+        Path stand;
+        stand.startNewSubPath(8.0f,16.0f);
+        stand.lineTo(8.0f,17.5f);
+        stand.cubicTo(8.0f,24.1f,13.4f,29.5f,20.0f,29.5f);
+        stand.cubicTo(26.6f,29.5f,32.0f,24.1f,32.0f,17.5f);
+        stand.lineTo(32.0f,16.0f);
+        stand.startNewSubPath(20.0f,29.5f);
+        stand.lineTo(20.0f,36.0f);
+        stand.startNewSubPath(14.0f,36.0f);
+        stand.lineTo(26.0f,36.0f);
+        g.strokePath(stand,PathStrokeType(3.3f,PathStrokeType::curved,PathStrokeType::rounded));
         setIconImage(icon,icon);
     }
-    void update(State s){last=s;setIconTooltip("DualMic "+statusName(s));}
-    void mouseDown(const MouseEvent&)override {menu();}
+    void update(State s){
+        last=s;
+        auto text="DualMic - "+statusName(s)+" - "+cn("单击打开，右键显示菜单");
+        if(text!=tooltip){tooltip=text;describeMacTray(getNativeHandle(),text);}
+    }
+    void mouseDown(const MouseEvent& e)override {
+        if(e.mods.isPopupMenu() || e.mods.isCtrlDown())menu();
+        else if(action)action(Show);
+    }
     void menu(){
         PopupMenu m;
         m.addSectionHeader("DualMic   "+statusName(last));
