@@ -19,6 +19,7 @@ src/SonoStandaloneFilterWindow.h and src/SonobusPluginProcessor.cpp.
 
 The upstream tree includes JUCE 7.0.8 in deps/juce, AOO, Opus, oscpack and ff_meters.
 See their individual notices and licensing terms in vendor/sonobus/deps.
+On macOS, CMake disables the unused native screen capture helper in a build-local
+copy of JUCE for compatibility with the macOS 15 SDK. The submodule remains unmodified.
 The bundled mDNS header is Mattias Jansson's [mdns](https://github.com/mjansson/mdns/tree/a569c4759bd47e0f2a7bfc4d4c19620445782806),
 public domain, see third_party/mdns/LICENSE. No warranty. Audio is not encrypted.
-
