@@ -42,7 +42,7 @@ add_subdirectory("${JUCE_SRC}" juce EXCLUDE_FROM_ALL)
 juce_add_modules("${S}/deps/ff_meters")
 set(MAC_PLIST "<plist><dict><key>LSUIElement</key><true/><key>NSLocalNetworkUsageDescription</key><string>DualMic uses your local network to find your paired microphone and stream audio.</string><key>NSBonjourServices</key><array><string>_dualmic._udp</string></array></dict></plist>")
 if(APPLE)
-  set(DUALMIC_MAC_VERSION VERSION 2.2.0)
+  set(DUALMIC_MAC_VERSION VERSION 2.2.1)
 endif()
 juce_add_plugin(DualMic
   ${DUALMIC_MAC_VERSION}
