@@ -6,6 +6,7 @@
 #include "JuceHeader.h"
 #include "DeskPeer.h"
 #include "MicShell.h"
+#include "MacProbe.h"
 namespace dual {
 void prepareMacPanel(ComponentPeer* peer) {
     if (!peer) return;
@@ -55,9 +56,9 @@ String hardware(const String& ip){
     freeifaddrs(network);
     if(!onLink)return {};
     for(int attempt=0;attempt<2;++attempt) {
-        ChildProcess arp;
-        if(!arp.start(StringArray{"/usr/sbin/arp","-n",ip}))return {};
-        const auto reply=arp.readAllProcessOutput();
+        const auto arp=detail::runMacProbe(StringArray{"/usr/sbin/arp","-n",ip},1300);
+        if(!arp.completed)return {};
+        const auto& reply=arp.output;
         auto value=reply.fromFirstOccurrenceOf(" at ",false,false).upToFirstOccurrenceOf(" ",false,false);
         auto parts=StringArray::fromTokens(value,":","");
         if(parts.size()==6) {
@@ -69,9 +70,7 @@ String hardware(const String& ip){
             return mac.toUpperCase();
         }
         if(!attempt){
-            ChildProcess probe;
-            if(probe.start(StringArray{"/sbin/ping","-n","-c","1","-W","750",ip}))
-                if(!probe.waitForProcessToFinish(1300))probe.kill();
+            detail::runMacProbe(StringArray{"/sbin/ping","-n","-c","1","-W","750",ip},1300);
         }
     }
     return {};
