@@ -186,6 +186,11 @@ class DualMicApp final : public JUCEApplication, private Timer {
         case AutoStart:
             if(!Startup::change(!Startup::enabled()))alert(cn(mac?"请在系统设置的登录项中允许 DualMic。":"无法更改启动项，请检查启动文件夹。"));
             p.syncStartup();break;
+       #if JUCE_WINDOWS
+        case CloseMode:
+            prefs->setValue("CloseToTray",p.closeToTray.getToggleState());
+            writePrefs();p.repaint();break;
+       #endif
         case Folder:config().startAsProcess();break;
         case Settings:settings();break;
         case Peers:peers();break;
@@ -282,7 +287,12 @@ class DualMicApp final : public JUCEApplication, private Timer {
         switch(s){
             case State::waiting:return cn("正在核对已保存设备的网卡地址");
             case State::linking:return cn("等待接收端响应，请确认对方已启动并允许连接");
-            case State::live:return cn(mac?"关闭窗口后继续在菜单栏运行":"关闭窗口后继续在系统托盘运行");
+            case State::live:
+               #if JUCE_WINDOWS
+                return cn(ui().closeToTray.getToggleState()?"关闭窗口后继续在系统托盘运行":"关闭窗口后最小化到任务栏，音频继续运行");
+               #else
+                return cn("关闭窗口后继续在菜单栏运行");
+               #endif
             case State::paused:return cn("已暂停，重新打开仍将保持暂停");
             case State::invalid:return cn("选择一台接收设备，或手动填写 IP");
             case State::microphone:return cn("请检查音频设备、权限和系统音频设置");
@@ -342,7 +352,9 @@ class DualMicApp final : public JUCEApplication, private Timer {
             tip=english ? "Check the virtual driver or select an output" : cn("请检查虚拟驱动，或手动选择音频输出");
        #endif
         tray->detail=addr+"   "+rate;tray->update(next);
+       #if JUCE_MAC
         if(!tray->ready()&&!window->isVisible())window->showPanel();
+       #endif
         if(next!=p.state||!logged||uint32(now-logged)>=5000){
             String s;
             s<<Time::getCurrentTime().formatted("%Y-%m-%d %H:%M:%S")<<"  "<<statusName(next)<<"\n"
@@ -372,11 +384,7 @@ class DualMicApp final : public JUCEApplication, private Timer {
 public:
     DualMicApp(){PluginHostType::jucePlugInClientCurrentWrapperType=AudioProcessor::wrapperType_Standalone;}
     const String getApplicationName() override{return "DualMic";}
-   #if JUCE_MAC
     const String getApplicationVersion() override{return JucePlugin_VersionString;}
-   #else
-    const String getApplicationVersion() override{return "2.1.0";}
-   #endif
     bool moreThanOneInstanceAllowed()override{return false;}
     void initialise(const String&)override{
         status=DeskPeer::storage().getChildFile("Logs/status.txt");
@@ -402,7 +410,20 @@ public:
         window=std::make_unique<MicWindow>();tray=std::make_unique<MicTray>();
         tray->action=ui().action=[this](int x){action(x);};
         ui().choose=[this](String name){selectAudio(name);};
+       #if JUCE_WINDOWS
+        ui().closeToTray.setToggleState(prefs->getBoolValue("CloseToTray",true),dontSendNotification);
+        window->hide=[this]{
+            // A transient Explorer failure must not turn Close into Minimize or
+            // bring a background window back. update() retries registration.
+            if(ui().closeToTray.getToggleState()){
+                window->setVisible(false);
+                tray->syncIcon();
+            }else window->setMinimised(true);
+            logged=0;
+        };
+       #else
         window->hide=[this]{if(tray->ready())window->setVisible(false);else window->setMinimised(true);logged=0;};
+       #endif
         tray->init();
         if(!getCommandLineParameterArray().contains("--login") && !(mac&&!first&&Startup::enabled()))window->showPanel();
         tick();startTimerHz(20);

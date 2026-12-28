@@ -97,6 +97,9 @@ public:
     std::function<void()> context;
     TextEditor ip,port,local;
     TextButton login,discover,reconnect;
+   #if JUCE_WINDOWS
+    TextButton closeToTray;
+   #endif
     bool receiving=false;
     State state=State::invalid;
     String peerName,where,hz,rate,rtt,tip,localIp,message;
@@ -113,9 +116,16 @@ public:
         button(retry,"重新连接",Reconnect,274,422,147,48);
         button(back,"返回",Back,351,20,69,36);
         button(done,"保存设置",Apply,23,416,397,46,true);
-        button(login,"登录时自动启动",AutoStart,25,180,385,32);
-        button(discover,"局域网自动发现",Scan,25,232,385,32);
-        button(reconnect,"断开后自动重连",Scan,25,284,385,32);
+       #if JUCE_WINDOWS
+        constexpr int firstRow=170, gap=42;
+        button(closeToTray,"关闭窗口时收至托盘",CloseMode,25,firstRow+3*gap,385,32);
+        closeToTray.setComponentID("switch");closeToTray.setClickingTogglesState(true);
+       #else
+        constexpr int firstRow=180, gap=52;
+       #endif
+        button(login,"登录时自动启动",AutoStart,25,firstRow,385,32);
+        button(discover,"局域网自动发现",Scan,25,firstRow+gap,385,32);
+        button(reconnect,"断开后自动重连",Scan,25,firstRow+2*gap,385,32);
         for(auto* b:{&login,&discover,&reconnect}){b->setComponentID("switch");b->setClickingTogglesState(b!=&login);}
         button(folder,"配置文件夹",Folder,24,348,187,39);
         button(forget,"忘记当前设备",Forget,222,348,198,39);
@@ -153,6 +163,9 @@ public:
         language.setVisible(true);
         if(p==home)display({&options,&tx,&rx,&pause,&retry,&devices,&audio});
         if(p==settings)display({&back,&local,&login,&discover,&reconnect,&folder,&forget,&done});
+       #if JUCE_WINDOWS
+        closeToTray.setVisible(p==settings);
+       #endif
         if(p==peers)display({&back,&nearby,&ip,&port,&trust});
         repaint();
     }
@@ -200,7 +213,12 @@ public:
             text(g,cn("本机地址"),24,73,117,30,16);
             text(g,localIp,139,73,279,30,15,muted,false,Justification::centredRight);
             text(g,cn("监听端口  ·  UDP"),24,123,236,30,16);
-            text(g,message.isEmpty()?cn("关闭窗口后继续在后台运行"):message,14,473,416,25,14,muted,false,Justification::centred);return;
+           #if JUCE_WINDOWS
+            auto help=cn(closeToTray.getToggleState()?"关闭后只留托盘图标，双击可打开窗口":"关闭窗口后最小化到任务栏，音频继续运行");
+           #else
+            auto help=cn("关闭窗口后继续在后台运行");
+           #endif
+            text(g,message.isEmpty()?help:message,14,473,416,25,14,muted,false,Justification::centred);return;
         }
         if(page==peers){
             text(g,cn(receiving?"附近的发送端":"附近的接收端"),24,85,386,32,18,0xff18374d,true);

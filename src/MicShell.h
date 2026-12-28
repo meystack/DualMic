@@ -57,7 +57,7 @@ struct Startup {
     static bool change(bool on);
 };
 #endif
-enum Action { Show=11, Pause, Reconnect, AutoStart, Folder, ExitApp, Settings, Peers, Transmit, Receive, Apply, Pair, Forget, Back, Scan, SwitchLanguage };
+enum Action { Show=11, Pause, Reconnect, AutoStart, Folder, ExitApp, Settings, Peers, Transmit, Receive, Apply, Pair, Forget, Back, Scan, SwitchLanguage, CloseMode };
 enum class State { waiting, linking, live, paused, invalid, microphone, port, remote, listening, mismatch, offline, stopped };
 inline Colour colourFor(State s) {
     if(s==State::live) return Colour(0xff32d6a2);
@@ -120,7 +120,7 @@ class MicTray {
     static LRESULT CALLBACK dispatch(HWND window,UINT msg,WPARAM w,LPARAM l) {
         auto self=(MicTray*)GetWindowLongPtrW(window,GWLP_USERDATA);
         if(!self) return DefWindowProcW(window,msg,w,l);
-        if(msg==self->taskbar) {self->registered=false;self->add();return 0;}
+        if(self->taskbar && msg==self->taskbar) {self->syncIcon();return 0;}
         if(msg==trayMsg && w==1) {
             if(l==WM_LBUTTONDBLCLK || l==NIN_SELECT || l==NIN_KEYSELECT) self->action(Show);
             if(l==WM_RBUTTONUP || l==WM_CONTEXTMENU) self->menu();
@@ -128,8 +128,13 @@ class MicTray {
         }
         return DefWindowProcW(window,msg,w,l);
     }
-    void add() { if(hwnd && data.hIcon) registered=Shell_NotifyIconW(NIM_ADD,&data)!=FALSE; }
 public:
+    // TaskbarCreated can be broadcast while the original icon still exists.
+    // Reuse it before trying to register a new one with the same HWND and ID.
+    void syncIcon() {
+        registered=hwnd && data.hIcon &&
+            (Shell_NotifyIconW(NIM_MODIFY,&data) || Shell_NotifyIconW(NIM_ADD,&data));
+    }
     std::function<void(int)> action;
     String detail;
     bool ready() const { return registered; }
@@ -144,15 +149,19 @@ public:
         data.uCallbackMessage=trayMsg;
     }
     void update(State s) {
-        if(s==last && registered && lastEnglish==english) return;
+        if(s==last && data.hIcon && lastEnglish==english) {
+            if(!registered)syncIcon();
+            return;
+        }
+        auto icon=makeIcon(s);
+        if(!icon)return; // Keep the previous handle until a new one is ready.
         lastEnglish=english;
         last=s;
         auto old=data.hIcon;
-        data.hIcon=makeIcon(s);
+        data.hIcon=icon;
         auto tip=cn("双机麦克风 · ")+statusName(s)+cn("  |  双击打开，右键退出");
         wcsncpy_s(data.szTip,tip.toWideCharPointer(),_TRUNCATE);
-        if(registered && !Shell_NotifyIconW(NIM_MODIFY,&data)) registered=false;
-        if(!registered) add();
+        syncIcon();
         if(old) DestroyIcon(old);
     }
     void menu() {
